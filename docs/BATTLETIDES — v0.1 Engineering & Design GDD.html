@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BATTLETIDES — v0.1 Engineering &amp; Design Specification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — ZERO-FLAIR ABYSSAL DARK MODE (ENGINEERING SPEC)
+       ========================================================================= */
+    :root {
+      --bg-base: #0F1117;
+      --bg-surface: #161B22;
+      --bg-elevated: #1C222B;
+      --bg-code: #0D1016;
+      --border-subtle: #262C36;
+      --border-strong: #30363D;
+
+      --text-primary: #E6EDF3;
+      --text-secondary: #8B949E;
+      --text-muted: #6E7681;
+
+      --accent-green: #238636;
+      --accent-green-soft: rgba(35, 134, 54, 0.16);
+      --accent-blue: #1F6FEB;
+      --accent-blue-soft: rgba(31, 111, 235, 0.16);
+      --accent-red: #DA3633;
+      --accent-red-soft: rgba(218, 54, 51, 0.16);
+
+      /* Faction Tokens (Restricted to Faction Badges, Map Teams & Swatches) */
+      --coral-primary: #FF6B35;
+      --coral-deep: #FF521B;
+      --coral-gold: #FFC107;
+      --violet-primary: #7B2CBF;
+      --violet-bright: #9D4EDD;
+      --violet-amethyst: #E0AAFF;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --sidebar-w: 268px;
+      --topbar-h: 58px;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--topbar-h) + 24px);
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* =========================================================================
+       TOP BAR & NAVIGATION SIDEBAR
+       ========================================================================= */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-h);
+      background: rgba(15, 17, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      z-index: 100;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .menu-toggle {
+      display: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      border-radius: var(--radius-sm);
+      padding: 7px 9px;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--coral-primary), var(--violet-bright));
+      box-shadow: 0 0 8px rgba(157, 78, 221, 0.45);
+      flex-shrink: 0;
+    }
+
+    .meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill-blue {
+      border-color: rgba(31, 111, 235, 0.5);
+      background: var(--accent-blue-soft);
+      color: #79C0FF;
+    }
+
+    .pill-green {
+      border-color: rgba(35, 134, 54, 0.5);
+      background: var(--accent-green-soft);
+      color: #56D364;
+    }
+
+    .pill-red {
+      border-color: rgba(218, 54, 51, 0.5);
+      background: var(--accent-red-soft);
+      color: #FF7B72;
+    }
+
+    .btn-print {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-print:hover {
+      background: var(--bg-elevated);
+      border-color: var(--accent-blue);
+    }
+
+    .layout {
+      display: flex;
+      padding-top: var(--topbar-h);
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: var(--topbar-h);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-base);
+      border-right: 1px solid var(--border-subtle);
+      padding: 20px 14px;
+      overflow-y: auto;
+      z-index: 90;
+      transition: transform 0.2s ease;
+    }
+
+    .sidebar-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 10px 10px;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      border-left: 2px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .nav-link:hover {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .nav-link.active {
+      background: var(--accent-blue-soft);
+      color: var(--text-primary);
+      border-left-color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      width: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-link.active .nav-num {
+      color: #79C0FF;
+    }
+
+    .sidebar-footer {
+      margin-top: 24px;
+      padding: 12px 10px;
+      border-top: 1px solid var(--border-subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: var(--topbar-h) 0 0 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 85;
+    }
+
+    /* =========================================================================
+       MAIN CONTENT AREA
+       ========================================================================= */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      min-width: 0;
+      padding: 36px 40px 80px;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+
+    section {
+      margin-bottom: 56px;
+      padding-bottom: 40px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    section:last-of-type {
+      border-bottom: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .section-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #79C0FF;
+      flex-shrink: 0;
+    }
+
+    .section-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 6px;
+      line-height: 1.15;
+    }
+
+    h2 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    h3 {
+      font-size: 16px;
+      font-weight: 600;
+      margin: 24px 0 12px;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--text-secondary);
+    }
+
+    strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 6px;
+      border-radius: 4px;
+      color: #A5D6FF;
+    }
+
+    /* =========================================================================
+       HERO & CARDS
+       ========================================================================= */
+    .hero-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 28px 30px;
+      margin-bottom: 24px;
+    }
+
+    .hero-tagline {
+      font-size: 17px;
+      font-weight: 500;
+      color: #79C0FF;
+      margin: 0 0 14px;
+    }
+
+    .hero-pitch {
+      font-size: 15.5px;
+      color: var(--text-primary);
+      margin: 0 0 18px;
+      max-width: 820px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+
+    .card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      font-size: 13.5px;
+      margin: 0;
+    }
+
+    /* Callouts */
+    .callout {
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      border: 1px solid var(--border-subtle);
+      border-left-width: 3px;
+      background: var(--bg-surface);
+      margin: 16px 0;
+      font-size: 14px;
+    }
+
+    .callout-blue { border-left-color: var(--accent-blue); }
+    .callout-green { border-left-color: var(--accent-green); }
+    .callout-red { border-left-color: var(--accent-red); }
+
+    /* =========================================================================
+       FACTIONS & SWATCHES
+       ========================================================================= */
+    .faction-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .faction-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+
+    .faction-coral::before {
+      background: linear-gradient(90deg, var(--coral-primary), var(--coral-gold));
+    }
+
+    .faction-violet::before {
+      background: linear-gradient(90deg, var(--violet-primary), var(--violet-amethyst));
+    }
+
+    .faction-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .badge-coral {
+      background: rgba(255, 107, 53, 0.16);
+      color: var(--coral-primary);
+      border: 1px solid rgba(255, 107, 53, 0.45);
+    }
+
+    .badge-violet {
+      background: rgba(157, 78, 221, 0.18);
+      color: var(--violet-amethyst);
+      border: 1px solid rgba(157, 78, 221, 0.5);
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--accent-blue);
+      transform: translateY(-1px);
+    }
+
+    .swatch-chip {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .material-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-top: 16px;
+    }
+
+    /* =========================================================================
+       TABLES
+       ========================================================================= */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      margin: 14px 0 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    thead {
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    th {
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-top: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+
+    td.num, td.code {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* =========================================================================
+       DIAGRAM CONTAINERS & TOGGLES
+       ========================================================================= */
+    .diagram-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin: 18px 0 24px;
+    }
+
+    .diagram-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .diagram-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+
+    .toggle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toggle-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-base);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent-blue-soft);
+      border-color: var(--accent-blue);
+      color: #79C0FF;
+    }
+
+    .svg-responsive {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: var(--radius-sm);
+    }
+
+    /* =========================================================================
+       INTERACTIVE 4-SLOT LOADOUT TELEMETRY CALCULATOR
+       ========================================================================= */
+    .calc-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin: 20px 0;
+    }
+
+    .calc-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .hull-switch {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 4px;
+    }
+
+    .hull-btn {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .hull-btn.active {
+      background: var(--accent-blue);
+      color: #FFFFFF;
+    }
+
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .slot-field label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .slot-select {
+      width: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-val.green { color: #56D364; }
+    .metric-val.blue { color: #79C0FF; }
+    .metric-val.red { color: #FF7B72; }
+
+    /* =========================================================================
+       CODE BLOCKS & DIRECTORY TREE
+       ========================================================================= */
+    pre.code-block {
+      background: var(--bg-code);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #C9D1D9;
+      margin: 12px 0 18px;
+    }
+
+    .tok-kw { color: #FF7B72; }
+    .tok-type { color: #79C0FF; }
+    .tok-fn { color: #D2A8FF; }
+    .tok-cmt { color: #6E7681; }
+    .tok-str { color: #A5D6FF; }
+    .tok-num { color: #79C0FF; }
+
+    /* =========================================================================
+       MILESTONE CARDS
+       ========================================================================= */
+    .milestone-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .milestone-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .checklist {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .check-box {
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-base);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATION
+       ========================================================================= */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-green);
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* =========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================= */
+    @media (max-width: 1080px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .telemetry-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 900px) {
+      .menu-toggle { display: inline-flex; }
+      .meta-pills { display: none; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .main { margin-left: 0; padding: 24px 18px 64px; }
+      .grid-2 { grid-template-columns: 1fr; }
+      .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .grid-4 { grid-template-columns: 1fr; }
+      .slot-grid { grid-template-columns: 1fr; }
+      .telemetry-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* =========================================================================
+       PRINT STYLESHEET
+       ========================================================================= */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+        font-size: 11pt;
+      }
+      .topbar, .sidebar, .sidebar-backdrop, .toggle-group, .btn-print, .toast {
+        display: none !important;
+      }
+      .layout { padding-top: 0 !important; display: block !important; }
+      .main { margin-left: 0 !important; padding: 0 !important; }
+      .card, .hero-card, .faction-card, .diagram-box, .calc-panel, .milestone-card, .table-wrap, pre.code-block {
+        background: #FFFFFF !important;
+        border-color: #D1D5DB !important;
+        color: #111827 !important;
+        break-inside: avoid;
+      }
+      p, td, th, .checklist li { color: #374151 !important; }
+      h1, h2, h3, strong, td.num, td.code { color: #000000 !important; }
+      section { page-break-after: auto; border-bottom-color: #E5E7EB !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =======================================================================
+       TOP NAVIGATION BAR
+       ======================================================================= -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle Navigation">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="#sec-overview" class="brand-mark">
+        <span class="brand-dot"></span>
+        <span>BATTLETIDES</span>
+      </a>
+      <div class="meta-pills">
+        <span class="pill pill-blue">v0.1 SPEC</span>
+        <span class="pill">GODOT 4.x</span>
+        <span class="pill">GDSCRIPT</span>
+        <span class="pill pill-green">2V2 / 3V3 ENET</span>
+      </div>
+    </div>
+    <button class="btn-print" id="printBtn">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print / Export PDF
+    </button>
+  </header>
+
+  <div class="layout">
+    <!-- =====================================================================
+         STICKY LEFT NAVIGATION SIDEBAR
+         ===================================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-label">Specification Index</div>
+      <ul class="nav-list">
+        <li><a class="nav-link active" href="#sec-overview"><span class="nav-num">01</span>Executive Overview</a></li>
+        <li><a class="nav-link" href="#sec-identity"><span class="nav-num">02</span>Visual Identity &amp; Factions</a></li>
+        <li><a class="nav-link" href="#sec-arena"><span class="nav-num">03</span>Arena Topology &amp; Rules</a></li>
+        <li><a class="nav-link" href="#sec-ships"><span class="nav-num">04</span>Ships, Abilities &amp; Controls</a></li>
+        <li><a class="nav-link" href="#sec-weapons"><span class="nav-num">05</span>Weapons, Combat &amp; Economy</a></li>
+        <li><a class="nav-link" href="#sec-arch"><span class="nav-num">06</span>Architecture &amp; 2D→3D Split</a></li>
+        <li><a class="nav-link" href="#sec-netcode"><span class="nav-num">07</span>Multiplayer Netcode</a></li>
+        <li><a class="nav-link" href="#sec-roadmap"><span class="nav-num">08</span>Roadmap &amp; Backlog</a></li>
+      </ul>
+      <div class="sidebar-footer">
+        DOC ID: BT-GDD-0.1<br/>
+        RENDERER: Compatibility<br/>
+        UNITS: SI Metric (m, s, g)<br/>
+        SIM TICK: 30 Hz / SNAP: 20 Hz
+      </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- =====================================================================
+         MAIN SPECIFICATION CONTENT
+         ===================================================================== -->
+    <main class="main">
+      <div class="container">
+
+        <!-- =================================================================
+             SECTION 1: EXECUTIVE OVERVIEW & IDENTITY
+             ================================================================= -->
+        <section id="sec-overview">
+          <div class="hero-card">
+            <span class="section-num">Engineering &amp; Design Blueprint — v0.1</span>
+            <h1>BATTLETIDES</h1>
+            <p class="hero-tagline">&ldquo;Arcane Naval Brawler of the Sunken Isles&rdquo;</p>
+            <p class="hero-pitch">
+              A fast-paced, inertia-driven naval brawler paying direct homage to classic Warcraft 3 <strong>Battleships / Battletanks</strong>. Captain wooden warships, customize with 360° auto-firing arcane armaments, activate tactical spells, buy from harbor shops, and crush enemy creep waves across contested archipelagos.
+            </p>
+            <div class="hero-meta-row">
+              <span class="pill pill-blue">360° Top-Down Naval MOBA / Action Brawler</span>
+              <span class="pill">2v2 / 3v3 (10–15 min matches)</span>
+              <span class="pill">Gamepad-First + KBM Dev Fallback</span>
+              <span class="pill pill-green">2D v0.1 → Stylized 3D Ready</span>
+            </div>
+          </div>
+
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Core v0.1 Design Pillars
+          </h3>
+          <div class="grid-4">
+            <div class="card">
+              <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#79C0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                1. Weighty Naval Feel
+              </div>
+              <p>Directional stick steering with capped turn rates and lateral drift. Isolated behind a pluggable <span class="inline-code">PropulsionModel</span> for future wind/sail and dual-oar hulls.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FF7B72" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+                2. 360° Auto-Fire Builds
+              </div>
+              <p>4 stackable weapon slots with independent targeting. Dodgeable leading ballistics contrast with reliable arcane homing and island-arcing mortars.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#56D364" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                3. Hard sim/ vs. view/ Split
+              </div>
+              <p>Pure custom 2D math in <span class="inline-code">RefCounted</span> GDScript with zero <span class="inline-code">Node2D</span> or physics-server imports, guaranteeing a painless 2D→3D view swap.</p>
+            </div>
+            <div class="card">
+              <div class="card-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#79C0FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+                4. Day-1 Online ENet
+              </div>
+              <p>Host-authoritative P2P (<span class="inline-code">ENetMultiplayerPeer</span>), 30 Hz sim, 20 Hz snapshots, event-driven projectiles, and a built-in v0.2 <span class="inline-code">VisibilityFilter</span> seam.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 2: VISUAL IDENTITY, FACTIONS & ART DIRECTION
+             ================================================================= -->
+        <section id="sec-identity">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 02</span>
+              <h2>Visual Identity, Factions &amp; Art Direction</h2>
+            </div>
+          </div>
+
+          <div class="callout callout-blue">
+            <strong>In-Game Rendering Style (Clean Graphic / Cel-Stylized):</strong> Bold, high-contrast silhouettes with clean vector/cel shading. Flat-to-lightly-shaded wooden hulls sail across sunlit turquoise/cerulean water with low visual noise and geometric white foaming wakes. Luminous VFX (cyan Frost Harpoons, blue-white Lightning Coils), readable 360° range rings, and compact hull health bars ensure instant tactical clarity during chaotic 3v3 engagements.
+          </div>
+
+          <div class="grid-2">
+            <!-- TEAM 1: CORAL VANGUARD -->
+            <div class="faction-card faction-coral">
+              <span class="faction-badge badge-coral">Team 1 — West / SW Harbor</span>
+              <h3 style="margin-top: 0;">The Coral Vanguard</h3>
+              <p><strong>Theme:</strong> Dawn, sunlit reefs, embers, coral magic, wind &amp; solar navigation.</p>
+              <p style="margin-top: 8px;"><strong>Materials &amp; VFX:</strong> Weathered canvas sails with coral-orange pennants and solar heraldry, warm amber lantern glow, fiery wake sparks, and sunlit brass fittings.</p>
+              <div class="swatch-row">
+                <button class="swatch-btn" data-hex="#FF6B35" title="Copy #FF6B35">
+                  <span class="swatch-chip" style="background:#FF6B35;"></span>#FF6B35
+                </button>
+                <button class="swatch-btn" data-hex="#FF521B" title="Copy #FF521B">
+                  <span class="swatch-chip" style="background:#FF521B;"></span>#FF521B
+                </button>
+                <button class="swatch-btn" data-hex="#FFC107" title="Copy #FFC107">
+                  <span class="swatch-chip" style="background:#FFC107;"></span>#FFC107
+                </button>
+              </div>
+            </div>
+
+            <!-- TEAM 2: VIOLET FLEET -->
+            <div class="faction-card faction-violet">
+              <span class="faction-badge badge-violet">Team 2 — East / NE Harbor</span>
+              <h3 style="margin-top: 0;">The Violet Fleet</h3>
+              <p><strong>Theme:</strong> Twilight, abyssal deeps, storm runes, arcane lightning, dark tides.</p>
+              <p style="margin-top: 8px;"><strong>Materials &amp; VFX:</strong> Dark ironwood hulls, deep purple sails etched with glowing magenta runes, crackling violet/indigo sparks, and stormy runic trim.</p>
+              <div class="swatch-row">
+                <button class="swatch-btn" data-hex="#7B2CBF" title="Copy #7B2CBF">
+                  <span class="swatch-chip" style="background:#7B2CBF;"></span>#7B2CBF
+                </button>
+                <button class="swatch-btn" data-hex="#9D4EDD" title="Copy #9D4EDD">
+                  <span class="swatch-chip" style="background:#9D4EDD;"></span>#9D4EDD
+                </button>
+                <button class="swatch-btn" data-hex="#E0AAFF" title="Copy #E0AAFF">
+                  <span class="swatch-chip" style="background:#E0AAFF;"></span>#E0AAFF
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="material-strip">
+            <span class="mono" style="font-size:12px; font-weight:700; color:var(--text-primary);">IN-GAME UI MATERIAL PALETTE (Tactile Parchment &amp; Carved Wood):</span>
+            <button class="swatch-btn" data-hex="#F5EBE0"><span class="swatch-chip" style="background:#F5EBE0;"></span>Parchment #F5EBE0</button>
+            <button class="swatch-btn" data-hex="#E6D5B8"><span class="swatch-chip" style="background:#E6D5B8;"></span>Aged Scroll #E6D5B8</button>
+            <button class="swatch-btn" data-hex="#3B2415"><span class="swatch-chip" style="background:#3B2415;"></span>Carved Oak #3B2415</button>
+            <button class="swatch-btn" data-hex="#B8860B"><span class="swatch-chip" style="background:#B8860B;"></span>Brass Trim #B8860B</button>
+            <button class="swatch-btn" data-hex="#1B9AAA"><span class="swatch-chip" style="background:#1B9AAA;"></span>Sunlit Sea #1B9AAA</button>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 3: ARENA TOPOLOGY & MATCH RULES
+             ================================================================= -->
+        <section id="sec-arena">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 03</span>
+              <h2>Arena Topology &amp; Match Rules</h2>
+            </div>
+          </div>
+
+          <p>
+            The v0.1 arena—<strong>Sunken Isles (v0.1)</strong>—is a compact symmetrical <strong>2-Lane Archipelago</strong> measuring <span class="inline-code">260 m × 160 m</span>, calibrated for <strong>2v2 (up to 3v3 with bot fill)</strong> and <strong>10–15 minute matches</strong>. Each faction defends a safe <strong>Harbor</strong> (spawn, rapid repair, and Harbor Shop aura), a <strong>Stronghold</strong> (victory condition), and <strong>1 outer Defense Tower per lane</strong>, separated by a contested central channel and smooth-collider islands.
+          </p>
+
+          <!-- INLINE SVG DIAGRAM #1: 2-LANE ARCHIPELAGO TACTICAL MAP -->
+          <div class="diagram-box">
+            <div class="diagram-header">
+              <span class="diagram-title">DIAGRAM 01 // SUNKEN ISLES v0.1 — 260 m × 160 m TACTICAL ARCHIPELAGO</span>
+              <div class="toggle-group">
+                <button class="toggle-btn active" data-layer="layer-waypoints">Lane Waypoints</button>
+                <button class="toggle-btn active" data-layer="layer-ranges">Tower &amp; Gold Ranges</button>
+                <button class="toggle-btn active" data-layer="layer-ballistics">Ballistic vs. Mortar Cover</button>
+              </div>
+            </div>
+
+            <svg class="svg-responsive" viewBox="0 0 1040 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sunken Isles 260m by 160m 2-Lane Archipelago Tactical Map">
+              <defs>
+                <pattern id="grid20m" width="80" height="80" patternUnits="userSpaceOnUse">
+                  <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#1E2736" stroke-width="1" />
+                </pattern>
+                <marker id="arrow-north" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#58A6FF" />
+                </marker>
+                <marker id="arrow-mortar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#FFC107" />
+                </marker>
+                <marker id="arrow-blocked" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#DA3633" />
+                </marker>
+              </defs>
+
+              <!-- Sea Background & 20m Coordinate Grid (1 m = 4 px) -->
+              <rect x="0" y="0" width="1040" height="640" fill="#0B131E" rx="6" />
+              <rect x="0" y="0" width="1040" height="640" fill="url(#grid20m)" rx="6" />
+
+              <!-- Coordinate Axis Labels (20m ticks) -->
+              <g font-family="JetBrains Mono, monospace" font-size="10" fill="#6E7681">
+                <text x="8" y="16">0m</text>
+                <text x="164" y="16">40m</text>
+                <text x="324" y="16">80m</text>
+                <text x="484" y="16">120m</text>
+                <text x="644" y="16">160m</text>
+                <text x="804" y="16">200m</text>
+                <text x="964" y="16">240m</text>
+                <text x="8" y="164">40m</text>
+                <text x="8" y="324">80m</text>
+                <text x="8" y="484">120m</text>
+                <text x="8" y="628">160m</text>
+              </g>
+
+              <!-- HARBOR AURAS -->
+              <!-- Coral Vanguard Harbor (SW) -->
+              <circle cx="96" cy="544" r="68" fill="rgba(255,107,53,0.10)" stroke="#FF6B35" stroke-width="1.5" stroke-dasharray="6 4" />
+              <text x="96" y="624" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#FF6B35">CORAL HARBOR (SPAWN / SHOP)</text>
+
+              <!-- Violet Fleet Harbor (NE) -->
+              <circle cx="944" cy="96" r="68" fill="rgba(157,78,221,0.12)" stroke="#9D4EDD" stroke-width="1.5" stroke-dasharray="6 4" />
+              <text x="944" y="24" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E0AAFF">VIOLET HARBOR (SPAWN / SHOP)</text>
+
+              <!-- TOGGLEABLE LAYER: TOWER & GOLD RANGES -->
+              <g id="layer-ranges">
+                <!-- Coral Towers 24m Range (96px) -->
+                <circle cx="240" cy="240" r="96" fill="rgba(255,107,53,0.06)" stroke="#FF6B35" stroke-width="1.2" stroke-dasharray="5 5" />
+                <circle cx="420" cy="520" r="96" fill="rgba(255,107,53,0.06)" stroke="#FF6B35" stroke-width="1.2" stroke-dasharray="5 5" />
+                <!-- Violet Towers 24m Range (96px) -->
+                <circle cx="620" cy="120" r="96" fill="rgba(157,78,221,0.06)" stroke="#9D4EDD" stroke-width="1.2" stroke-dasharray="5 5" />
+                <circle cx="800" cy="400" r="96" fill="rgba(157,78,221,0.06)" stroke="#9D4EDD" stroke-width="1.2" stroke-dasharray="5 5" />
+                <!-- 25m Creep Proximity Gold Aura Example (100px) -->
+                <circle cx="710" cy="500" r="100" fill="rgba(35,134,54,0.08)" stroke="#238636" stroke-width="1.4" stroke-dasharray="4 4" />
+                <text x="710" y="614" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#56D364">25m CREEP GOLD PROXIMITY AURA</text>
+                <text x="240" y="138" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#FF6B35">24m TOWER RANGE</text>
+              </g>
+
+              <!-- TOGGLEABLE LAYER: LANE WAYPOINTS -->
+              <g id="layer-waypoints">
+                <!-- North Lane Path -->
+                <path d="M 155 465 L 220 240 L 290 120 L 620 120 L 885 160" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arrow-north)" opacity="0.8" />
+                <!-- South Lane Path -->
+                <path d="M 175 495 L 420 520 L 750 520 L 820 400 L 885 185" fill="none" stroke="#58A6FF" stroke-width="2" stroke-dasharray="8 6" marker-end="url(#arrow-north)" opacity="0.8" />
+                <!-- Waypoint Nodes -->
+                <g font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#0F1117">
+                  <circle cx="220" cy="240" r="11" fill="#58A6FF" /><text x="220" y="244" text-anchor="middle">N1</text>
+                  <circle cx="340" cy="120" r="11" fill="#58A6FF" /><text x="340" y="124" text-anchor="middle">N2</text>
+                  <circle cx="520" cy="120" r="11" fill="#58A6FF" /><text x="520" y="124" text-anchor="middle">N3</text>
+                  <circle cx="710" cy="120" r="11" fill="#58A6FF" /><text x="710" y="124" text-anchor="middle">N4</text>
+
+                  <circle cx="330" cy="520" r="11" fill="#58A6FF" /><text x="330" y="524" text-anchor="middle">S1</text>
+                  <circle cx="520" cy="520" r="11" fill="#58A6FF" /><text x="520" y="524" text-anchor="middle">S2</text>
+                  <circle cx="700" cy="520" r="11" fill="#58A6FF" /><text x="700" y="524" text-anchor="middle">S3</text>
+                  <circle cx="820" cy="400" r="11" fill="#58A6FF" /><text x="820" y="404" text-anchor="middle">S4</text>
+                </g>
+                <text x="520" y="96" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#79C0FF">NORTH LANE</text>
+                <text x="520" y="552" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#79C0FF">SOUTH LANE</text>
+              </g>
+
+              <!-- ARCHIPELAGO ISLANDS (Smooth Circle / Capsule Colliders) -->
+              <!-- Central Twin Islands framing the Central Channel -->
+              <rect x="355" y="215" width="125" height="70" rx="35" transform="rotate(-18 417 250)" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+              <rect x="560" y="355" width="125" height="70" rx="35" transform="rotate(-18 622 390)" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+              <!-- Flanking Circular Cover Islets -->
+              <circle cx="520" cy="215" r="28" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+              <circle cx="520" cy="425" r="28" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+              <circle cx="345" cy="395" r="32" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+              <circle cx="695" cy="245" r="32" fill="#1F2D3D" stroke="#4D6A88" stroke-width="2" />
+
+              <!-- Central Channel Label -->
+              <text x="520" y="324" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#8B949E" letter-spacing="1.5">CONTESTED CENTRAL CHANNEL</text>
+
+              <!-- STRUCTURES: STRONGHOLDS & DEFENSE TOWERS -->
+              <!-- Coral Stronghold -->
+              <polygon points="155,455 180,470 180,500 155,515 130,500 130,470" fill="#FF6B35" stroke="#FFC107" stroke-width="2.5" />
+              <text x="155" y="534" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFC107">CORAL STRONGHOLD</text>
+
+              <!-- Violet Stronghold -->
+              <polygon points="885,125 910,140 910,170 885,185 860,170 860,140" fill="#7B2CBF" stroke="#E0AAFF" stroke-width="2.5" />
+              <text x="885" y="205" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#E0AAFF">VIOLET STRONGHOLD</text>
+
+              <!-- Coral Defense Towers -->
+              <rect x="228" y="228" width="24" height="24" rx="4" fill="#FF521B" stroke="#FFC107" stroke-width="2" />
+              <rect x="408" y="508" width="24" height="24" rx="4" fill="#FF521B" stroke="#FFC107" stroke-width="2" />
+              <!-- Violet Defense Towers -->
+              <rect x="608" y="108" width="24" height="24" rx="4" fill="#7B2CBF" stroke="#E0AAFF" stroke-width="2" />
+              <rect x="788" y="388" width="24" height="24" rx="4" fill="#7B2CBF" stroke="#E0AAFF" stroke-width="2" />
+
+              <!-- TOGGLEABLE LAYER: BALLISTIC VS MORTAR COVER -->
+              <g id="layer-ballistics">
+                <!-- Shooter & Target Markers -->
+                <circle cx="385" cy="325" r="7" fill="#FF6B35" stroke="#FFFFFF" stroke-width="1.5" />
+                <circle cx="575" cy="185" r="7" fill="#9D4EDD" stroke="#FFFFFF" stroke-width="1.5" />
+                <!-- Blocked Flat Ballistic (Hits Island) -->
+                <line x1="392" y1="320" x2="495" y2="232" stroke="#DA3633" stroke-width="2.2" marker-end="url(#arrow-blocked)" />
+                <text x="498" y="228" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800" fill="#FF7B72">✕</text>
+                <rect x="275" y="286" width="160" height="22" rx="4" fill="#0F1117" stroke="#DA3633" stroke-width="1" />
+                <text x="355" y="301" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#FF7B72">BLOCKED: CANNON / HARPOON</text>
+                <!-- Lobbed Mortar Arc Over Island -->
+                <path d="M 389 318 Q 470 155 568 184" fill="none" stroke="#FFC107" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrow-mortar)" />
+                <circle cx="575" cy="185" r="18" fill="rgba(255,193,7,0.16)" stroke="#FFC107" stroke-width="1.2" stroke-dasharray="3 2" />
+                <rect x="422" y="148" width="168" height="22" rx="4" fill="#0F1117" stroke="#FFC107" stroke-width="1" />
+                <text x="506" y="163" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#FFC107">MORTAR ARCS OVER ISLAND</text>
+              </g>
+
+              <!-- Scale Bar -->
+              <g transform="translate(24, 594)">
+                <line x1="0" y1="14" x2="160" y2="14" stroke="#E6EDF3" stroke-width="2" />
+                <line x1="0" y1="9" x2="0" y2="19" stroke="#E6EDF3" stroke-width="2" />
+                <line x1="80" y1="11" x2="80" y2="17" stroke="#E6EDF3" stroke-width="1.5" />
+                <line x1="160" y1="9" x2="160" y2="19" stroke="#E6EDF3" stroke-width="2" />
+                <text x="0" y="6" font-family="JetBrains Mono, monospace" font-size="10" fill="#8B949E">0 m</text>
+                <text x="80" y="6" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#8B949E">20 m</text>
+                <text x="160" y="6" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#8B949E">40 m</text>
+              </g>
+            </svg>
+          </div>
+
+          <h3>Collision, Cover &amp; Vision Rules</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Interaction</th>
+                  <th>v0.1 Simulation Behavior</th>
+                  <th>Design Rationale</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Ship vs. Island</strong></td>
+                  <td>Smooth tangent-sliding deflection with momentum damping. Zero collision damage; no corner snagging.</td>
+                  <td>Preserves fluid gamepad steering around archipelago chokepoints.</td>
+                </tr>
+                <tr>
+                  <td><strong>Ship vs. Ship</strong></td>
+                  <td>Soft elastic separation preventing hull overlap or stun-lock.</td>
+                  <td>Clean brawling space; ship ramming deferred post-v0.1 (no hook in v0.1).</td>
+                </tr>
+                <tr>
+                  <td><strong>Island vs. Projectiles</strong></td>
+                  <td>Blocks flat ballistics (<strong>Cannon</strong>, <strong>Frost Harpoon</strong>). <strong>Mortar</strong> arcs over islands. <strong>Lightning Coil</strong> requires LOS only to primary target.</td>
+                  <td>Makes archipelago positioning and cover-peeking tactically meaningful.</td>
+                </tr>
+                <tr>
+                  <td><strong>Camera &amp; Vision</strong></td>
+                  <td>Pure top-down 2D (90° orthographic), smoothly damped follow camera with slight velocity look-ahead + corner minimap.</td>
+                  <td>Full map visibility in v0.1; Fog of War targeted for v0.2 via <span class="inline-code">VisibilityFilter</span>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 4: SHIPS, ABILITIES & CONTROLS
+             ================================================================= -->
+        <section id="sec-ships">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76"/><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6"/><path d="M12 10v4"/><path d="M12 2v3"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 04</span>
+              <h2>Ships, Abilities &amp; Controls</h2>
+            </div>
+          </div>
+
+          <p>
+            v0.1 launches with <strong>two horizontal starter archetypes</strong> selectable at match start. Players may perform a <strong>free hull swap</strong> at any time while docked inside their allied Harbor, retaining all 4 equipped weapons.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Zephyr Sloop (Nimble Skirmisher)</th>
+                  <th>Ironclad Brig (Heavy Brawler)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Hull HP / Collider Radius</strong></td>
+                  <td class="num">900 HP &nbsp;|&nbsp; 2.4 m</td>
+                  <td class="num">1,450 HP &nbsp;|&nbsp; 3.1 m</td>
+                </tr>
+                <tr>
+                  <td><strong>Top Speed / Acceleration</strong></td>
+                  <td class="num">13.5 m/s &nbsp;|&nbsp; 9.0 m/s²</td>
+                  <td class="num">9.5 m/s &nbsp;|&nbsp; 5.5 m/s²</td>
+                </tr>
+                <tr>
+                  <td><strong>Turn Rate / Lateral Drift</strong></td>
+                  <td class="num">165 deg/s &nbsp;|&nbsp; High Damping (Crisp)</td>
+                  <td class="num">95 deg/s &nbsp;|&nbsp; Low Damping (Heavy Drift)</td>
+                </tr>
+                <tr>
+                  <td><strong>Hull Active Ability</strong></td>
+                  <td><strong>Gale Surge</strong> (<span class="mono">9 s CD</span>) — <span class="mono">14 m</span> wind-magic dash along aim/facing vector with brief dodge impulse.</td>
+                  <td><strong>Tidal Anchor</strong> (<span class="mono">12 s CD</span>) — Runic AoE shockwave (around hull or up to <span class="mono">10 m</span> aimed), <span class="mono">110 dmg</span> + <span class="mono">35%</span> slow for <span class="mono">2.5 s</span> in <span class="mono">9 m</span> radius.</td>
+                </tr>
+                <tr>
+                  <td><strong>Hull Passive</strong> <span class="pill" style="font-size:10px; margin-left:4px;">v0.1 Placeholder</span></td>
+                  <td><strong>Swifter Turn / Drift Control</strong> — +20% turn authority on reversals, minimal lateral slide loss. <em>(Revisit post-playtest)</em></td>
+                  <td><strong>Knockback / Slow Resistance</strong> — 40% reduced slow duration &amp; displacement resistance. <em>(Revisit post-playtest)</em></td>
+                </tr>
+                <tr>
+                  <td><strong>Universal Active (Shared)</strong></td>
+                  <td colspan="2"><strong>Harbor Recall</strong> (<span class="mono">20 s CD</span>) — <span class="mono">4.0 s</span> channel (cancelled if hit by an enemy hero or tower) that teleports the ship back to allied Harbor to repair and shop.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Gamepad-First Control Schema &amp; KBM Dev Fallback</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Action</th>
+                  <th>Xbox Gamepad (Primary)</th>
+                  <th>KBM Dev Fallback (Multi-Instance Debug)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Directional Inertia Steering</strong></td>
+                  <td class="code">Left Stick</td>
+                  <td class="code">W / A / S / D</td>
+                </tr>
+                <tr>
+                  <td><strong>Active Ability Aim Reticle</strong></td>
+                  <td class="code">Right Stick (auto-fallback: facing / nearest)</td>
+                  <td class="code">Mouse Cursor</td>
+                </tr>
+                <tr>
+                  <td><strong>Hull Active (Gale Surge / Tidal Anchor)</strong></td>
+                  <td class="code">RT / RB</td>
+                  <td class="code">Space / LMB</td>
+                </tr>
+                <tr>
+                  <td><strong>Universal Active (Harbor Recall)</strong></td>
+                  <td class="code">LT / LB</td>
+                  <td class="code">R</td>
+                </tr>
+                <tr>
+                  <td><strong>Toggle Non-Pausing Harbor Shop</strong></td>
+                  <td class="code">Y (when docked in Harbor)</td>
+                  <td class="code">B</td>
+                </tr>
+                <tr>
+                  <td><strong>Shop Navigate / Buy / Sell (75%) / Hull Swap</strong></td>
+                  <td class="code">D-Pad + A (Buy/Swap) / B (Sell/Close)</td>
+                  <td class="code">1–4 Quick-Buy / Mouse Click</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- INLINE SVG DIAGRAM #3: SPLIT GAMEPAD MAPPING + IN-GAME HUD & HARBOR SHOP WIREFRAME -->
+          <div class="diagram-box">
+            <div class="diagram-header">
+              <span class="diagram-title">DIAGRAM 03 // GAMEPAD MAPPING &amp; TACTILE PARCHMENT IN-GAME HUD / HARBOR SHOP WIREFRAME</span>
+            </div>
+
+            <svg class="svg-responsive" viewBox="0 0 1040 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Xbox Gamepad Mapping and Tactile Parchment In-Game HUD and Harbor Shop Wireframe">
+              <!-- LEFT PANEL: XBOX CONTROLLER SCHEMATIC -->
+              <rect x="0" y="0" width="410" height="520" rx="8" fill="#0D1117" stroke="#262C36" stroke-width="1.5" />
+              <text x="20" y="28" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#79C0FF">GAMEPAD BINDINGS (XBOX LAYOUT)</text>
+
+              <!-- Controller Silhouette -->
+              <g transform="translate(55, 130)">
+                <!-- Bumpers & Triggers -->
+                <rect x="40" y="-12" width="56" height="16" rx="6" fill="#21262D" stroke="#58A6FF" stroke-width="1.5" />
+                <rect x="204" y="-12" width="56" height="16" rx="6" fill="#21262D" stroke="#FF7B72" stroke-width="1.5" />
+                <!-- Body -->
+                <path d="M 50 4 C 20 4 4 40 2 98 C 0 148 22 182 48 182 C 74 182 88 142 114 134 L 186 134 C 212 142 226 182 252 182 C 278 182 300 148 298 98 C 296 40 280 4 250 4 Z" fill="#161B22" stroke="#30363D" stroke-width="2" />
+                <!-- Left Stick -->
+                <circle cx="72" cy="64" r="22" fill="#0F1117" stroke="#56D364" stroke-width="2.2" />
+                <circle cx="72" cy="64" r="12" fill="#238636" opacity="0.35" />
+                <text x="72" y="68" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#56D364">LS</text>
+                <!-- D-Pad -->
+                <path d="M 108 98 h 14 v -14 h 12 v 14 h 14 v 12 h -14 v 14 h -12 v -14 h -14 z" fill="#21262D" stroke="#8B949E" stroke-width="1.5" />
+                <!-- Right Stick -->
+                <circle cx="192" cy="108" r="20" fill="#0F1117" stroke="#79C0FF" stroke-width="2.2" />
+                <text x="192" y="112" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#79C0FF">RS</text>
+                <!-- Face Buttons -->
+                <circle cx="236" cy="36" r="10" fill="#21262D" stroke="#FFC107" stroke-width="1.8" />
+                <text x="236" y="40" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#FFC107">Y</text>
+                <circle cx="258" cy="56" r="10" fill="#21262D" stroke="#DA3633" stroke-width="1.5" />
+                <text x="258" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#FF7B72">B</text>
+                <circle cx="236" cy="76" r="10" fill="#21262D" stroke="#238636" stroke-width="1.5" />
+                <text x="236" y="80" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#56D364">A</text>
+                <circle cx="214" cy="56" r="10" fill="#21262D" stroke="#30363D" stroke-width="1.5" />
+                <text x="214" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#8B949E">X</text>
+              </g>
+
+              <!-- Callout Labels -->
+              <g font-family="JetBrains Mono, monospace" font-size="10.5">
+                <line x1="122" y1="118" x2="72" y2="76" stroke="#58A6FF" stroke-width="1.2" />
+                <text x="20" y="68" fill="#79C0FF" font-weight="700">LT / LB: Harbor Recall</text>
+
+                <line x1="286" y1="118" x2="320" y2="76" stroke="#FF7B72" stroke-width="1.2" />
+                <text x="210" y="68" fill="#FF7B72" font-weight="700">RT / RB: Hull Active</text>
+
+                <line x1="108" y1="202" x2="64" y2="352" stroke="#56D364" stroke-width="1.2" />
+                <text x="20" y="368" fill="#56D364" font-weight="700">LS: Inertia Steering</text>
+
+                <line x1="183" y1="254" x2="183" y2="394" stroke="#8B949E" stroke-width="1.2" />
+                <text x="20" y="410" fill="#E6EDF3">D-Pad + A/B: Shop Buy / Sell / Swap</text>
+
+                <line x1="247" y1="258" x2="290" y2="438" stroke="#79C0FF" stroke-width="1.2" />
+                <text x="20" y="452" fill="#79C0FF" font-weight="700">RS: Ability Aim (Auto-Fallback)</text>
+
+                <line x1="298" y1="162" x2="345" y2="122" stroke="#FFC107" stroke-width="1.2" />
+                <text x="225" y="114" fill="#FFC107" font-weight="700">Y: Harbor Shop</text>
+              </g>
+
+              <!-- RIGHT PANEL: IN-GAME SUNLIT SEA + TACTILE PARCHMENT HUD & SHOP -->
+              <g transform="translate(426, 0)">
+                <!-- Sunlit Turquoise Sea Viewport -->
+                <rect x="0" y="0" width="614" height="520" rx="8" fill="#1B9AAA" stroke="#30363D" stroke-width="1.5" />
+                <!-- Stylized Sea Highlights -->
+                <path d="M 40 90 Q 90 78 140 90 T 240 90" fill="none" stroke="#25B4C4" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+                <path d="M 300 320 Q 350 308 400 320 T 500 320" fill="none" stroke="#25B4C4" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+                <path d="M 60 360 Q 110 348 160 360" fill="none" stroke="#25B4C4" stroke-width="4" stroke-linecap="round" opacity="0.6" />
+
+                <!-- Stylized Island Corner -->
+                <circle cx="48" cy="48" r="56" fill="#D9B382" opacity="0.9" />
+                <circle cx="38" cy="38" r="42" fill="#4A7C59" />
+
+                <!-- CORAL VANGUARD SLOOP + GEOMETRIC WHITE WAKE -->
+                <g transform="translate(175, 250) rotate(-25)">
+                  <polygon points="-42,-10 -8,-14 -8,14 -42,10" fill="#FFFFFF" opacity="0.45" />
+                  <path d="M -20,-10 L 14,-10 L 28,0 L 14,10 L -20,10 Z" fill="#8B5A2B" stroke="#3B2415" stroke-width="2" />
+                  <path d="M -2,-16 Q 12,0 -2,16 Z" fill="#FF6B35" stroke="#FFC107" stroke-width="1.5" />
+                </g>
+                <!-- Sloop HP Bar -->
+                <rect x="148" y="214" width="54" height="6" rx="2" fill="#1A1A1A" />
+                <rect x="149" y="215" width="44" height="4" rx="1" fill="#FF6B35" />
+
+                <!-- VIOLET FLEET BRIG + GEOMETRIC WAKE -->
+                <g transform="translate(330, 155) rotate(145)">
+                  <polygon points="-50,-14 -12,-18 -12,18 -50,14" fill="#FFFFFF" opacity="0.4" />
+                  <path d="M -26,-14 L 18,-14 L 34,0 L 18,14 L -26,14 Z" fill="#4A3B32" stroke="#1E1410" stroke-width="2" />
+                  <path d="M -4,-20 Q 14,0 -4,20 Z" fill="#7B2CBF" stroke="#E0AAFF" stroke-width="1.5" />
+                </g>
+                <!-- Brig HP Bar -->
+                <rect x="300" y="114" width="62" height="6" rx="2" fill="#1A1A1A" />
+                <rect x="301" y="115" width="48" height="4" rx="1" fill="#9D4EDD" />
+
+                <!-- CYAN FROST HARPOON BOLT -->
+                <line x1="205" y1="232" x2="294" y2="176" stroke="#72EFDD" stroke-width="3.5" stroke-linecap="round" />
+                <circle cx="294" cy="176" r="6" fill="#00F5D4" opacity="0.6" />
+
+                <!-- TOP-RIGHT MINIMAP -->
+                <g transform="translate(494, 14)">
+                  <rect x="0" y="0" width="106" height="84" rx="6" fill="#0B131E" stroke="#3B2415" stroke-width="3" />
+                  <circle cx="18" cy="68" r="7" fill="#FF6B35" />
+                  <circle cx="88" cy="16" r="7" fill="#9D4EDD" />
+                  <circle cx="48" cy="38" r="8" fill="#2A3B4D" />
+                  <circle cx="62" cy="52" r="8" fill="#2A3B4D" />
+                  <circle cx="38" cy="50" r="3" fill="#FFC107" />
+                  <circle cx="68" cy="34" r="3" fill="#E0AAFF" />
+                </g>
+
+                <!-- DOCKED NON-PAUSING HARBOR SHOP PARCHMENT OVERLAY -->
+                <g transform="translate(362, 112)">
+                  <rect x="0" y="0" width="238" height="292" rx="8" fill="#F5EBE0" stroke="#3B2415" stroke-width="4" />
+                  <rect x="4" y="4" width="230" height="284" rx="5" fill="none" stroke="#B8860B" stroke-width="1.2" stroke-dasharray="4 2" />
+                  <text x="14" y="26" font-family="Inter, sans-serif" font-size="12" font-weight="800" fill="#3B2415">HARBOR SHOP [Y]</text>
+                  <text x="224" y="26" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#8C5A00">680g</text>
+                  <line x1="12" y1="34" x2="226" y2="34" stroke="#8B6F4E" stroke-width="1.5" stroke-dasharray="3 2" />
+
+                  <!-- 4 Weapon Cards -->
+                  <rect x="12" y="42" width="214" height="42" rx="5" fill="#E6D5B8" stroke="#3B2415" stroke-width="1.5" />
+                  <text x="22" y="60" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#2B1A10">Cannon</text>
+                  <text x="22" y="75" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#5C4033">55 DPS · 22m Ballistic</text>
+                  <text x="216" y="66" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#8C5A00">250g</text>
+
+                  <rect x="12" y="90" width="214" height="42" rx="5" fill="#E6D5B8" stroke="#3B2415" stroke-width="1.5" />
+                  <text x="22" y="108" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#2B1A10">Mortar</text>
+                  <text x="22" y="123" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#5C4033">135 AoE · 38m Arc-Over</text>
+                  <text x="216" y="114" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#8C5A00">450g</text>
+
+                  <rect x="12" y="138" width="214" height="42" rx="5" fill="#E6D5B8" stroke="#3B2415" stroke-width="1.5" />
+                  <text x="22" y="156" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#2B1A10">Frost Harpoon</text>
+                  <text x="22" y="171" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#5C4033">65 Dmg · 25% Slow</text>
+                  <text x="216" y="162" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#8C5A00">350g</text>
+
+                  <rect x="12" y="186" width="214" height="42" rx="5" fill="#E6D5B8" stroke="#3B2415" stroke-width="1.5" />
+                  <text x="22" y="204" font-family="Inter, sans-serif" font-size="11.5" font-weight="700" fill="#2B1A10">Lightning Coil</text>
+                  <text x="22" y="219" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#5C4033">Homing · 2-Target Chain</text>
+                  <text x="216" y="210" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700" fill="#8C5A00">550g</text>
+
+                  <!-- Free Hull Swap Button -->
+                  <rect x="12" y="238" width="214" height="40" rx="5" fill="#3B2415" stroke="#B8860B" stroke-width="1.5" />
+                  <text x="119" y="262" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#F5EBE0">[A] FREE HULL SWAP: SLOOP</text>
+                </g>
+
+                <!-- BOTTOM CARVED TIMBER IN-GAME HUD -->
+                <g transform="translate(14, 420)">
+                  <rect x="0" y="0" width="586" height="86" rx="8" fill="#3B2415" stroke="#B8860B" stroke-width="2.5" />
+                  <!-- Hull HP Bar -->
+                  <rect x="14" y="14" width="210" height="22" rx="4" fill="#1C120B" stroke="#8B6F4E" stroke-width="1.5" />
+                  <rect x="16" y="16" width="206" height="18" rx="3" fill="#238636" />
+                  <text x="119" y="29" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#FFFFFF">1,450 / 1,450 HP</text>
+
+                  <!-- 4 Weapon Slots -->
+                  <g transform="translate(14, 44)" font-family="JetBrains Mono, monospace" font-size="9" fill="#3B2415" font-weight="700">
+                    <rect x="0" y="0" width="48" height="30" rx="4" fill="#E6D5B8" stroke="#B8860B" stroke-width="1.5" />
+                    <text x="24" y="18" text-anchor="middle">CANNON</text>
+                    <rect x="54" y="0" width="48" height="30" rx="4" fill="#E6D5B8" stroke="#B8860B" stroke-width="1.5" />
+                    <text x="78" y="18" text-anchor="middle">MORTAR</text>
+                    <rect x="108" y="0" width="48" height="30" rx="4" fill="#E6D5B8" stroke="#B8860B" stroke-width="1.5" />
+                    <text x="132" y="18" text-anchor="middle">FROST</text>
+                    <rect x="162" y="0" width="48" height="30" rx="4" fill="#2A1A10" stroke="#8B6F4E" stroke-width="1" stroke-dasharray="3 2" />
+                    <text x="186" y="18" text-anchor="middle" fill="#8B6F4E">EMPTY</text>
+                  </g>
+
+                  <!-- Circular Rope-Bound Ability Slots -->
+                  <g transform="translate(274, 43)">
+                    <circle cx="0" cy="0" r="28" fill="#E6D5B8" stroke="#B8860B" stroke-width="3" />
+                    <text x="0" y="-3" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#3B2415">TIDAL</text>
+                    <text x="0" y="8" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#3B2415">ANCHOR</text>
+                    <rect x="-16" y="17" width="32" height="14" rx="3" fill="#161B22" stroke="#B8860B" stroke-width="1" />
+                    <text x="0" y="27" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#FFC107">RT</text>
+                  </g>
+
+                  <g transform="translate(348, 43)">
+                    <circle cx="0" cy="0" r="28" fill="#E6D5B8" stroke="#B8860B" stroke-width="3" />
+                    <text x="0" y="-3" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#3B2415">HARBOR</text>
+                    <text x="0" y="8" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#3B2415">RECALL</text>
+                    <rect x="-16" y="17" width="32" height="14" rx="3" fill="#161B22" stroke="#B8860B" stroke-width="1" />
+                    <text x="0" y="27" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#79C0FF">LT</text>
+                  </g>
+
+                  <!-- Gold Pouch Counter -->
+                  <rect x="448" y="18" width="124" height="50" rx="6" fill="#F5EBE0" stroke="#B8860B" stroke-width="2" />
+                  <text x="510" y="36" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#8B6F4E">GOLD POUCH</text>
+                  <text x="510" y="57" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="#3B2415">680 g</text>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 5: WEAPONS, COMBAT & GOLD ECONOMY
+             ================================================================= -->
+        <section id="sec-weapons">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 05</span>
+              <h2>Weapons, Combat &amp; Gold Economy</h2>
+            </div>
+          </div>
+
+          <p>
+            Every ship has <strong>4 stackable weapon slots</strong> (no crafting recipes; <strong>75% sell-back</strong> at Harbor). All equipped weapons fire independently in <strong>360°</strong> (WC3 <em>Battleships</em> style), targeting the closest valid enemy in range with strict priority: <strong>Ships &gt; Defense Towers / Stronghold</strong> so lane creeps naturally screen structures.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Weapon</th>
+                  <th>Cost</th>
+                  <th>Range</th>
+                  <th>RoF</th>
+                  <th>Damage</th>
+                  <th>DPS</th>
+                  <th>Projectile / Behavior</th>
+                  <th>Island Cover</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Cannon</strong></td>
+                  <td class="num">250 g</td>
+                  <td class="num">22 m</td>
+                  <td class="num">1.00 /s</td>
+                  <td class="num">55</td>
+                  <td class="num">55.0</td>
+                  <td><span class="mono">34 m/s</span> leading ballistic; high-efficiency brawl DPS.</td>
+                  <td>Blocked</td>
+                </tr>
+                <tr>
+                  <td><strong>Mortar</strong></td>
+                  <td class="num">450 g</td>
+                  <td class="num">38 m</td>
+                  <td class="num">0.35 /s</td>
+                  <td class="num">135 (4.5 m AoE)</td>
+                  <td class="num">47.3</td>
+                  <td><span class="mono">1.4 s</span> lob + landing telegraph ring; siege &amp; area denial.</td>
+                  <td><strong>Arcs Over</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Frost Harpoon</strong></td>
+                  <td class="num">350 g</td>
+                  <td class="num">26 m</td>
+                  <td class="num">0.65 /s</td>
+                  <td class="num">65</td>
+                  <td class="num">42.3</td>
+                  <td><span class="mono">42 m/s</span> leading ballistic + <span class="mono">25%</span> slow (<span class="mono">1.5 s</span>, refreshes).</td>
+                  <td>Blocked</td>
+                </tr>
+                <tr>
+                  <td><strong>Lightning Coil</strong></td>
+                  <td class="num">550 g</td>
+                  <td class="num">20 m</td>
+                  <td class="num">0.55 /s</td>
+                  <td class="num">75 + 45 chain</td>
+                  <td class="num">41.3 / 66.0</td>
+                  <td>Instant/Homing arcane bolt; chains <span class="mono">9 m</span> to 1 extra target.</td>
+                  <td>Primary LOS</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- INTERACTIVE 4-SLOT LOADOUT TELEMETRY CALCULATOR -->
+          <div class="calc-panel">
+            <div class="calc-top">
+              <div>
+                <span class="diagram-title">INTERACTIVE 4-SLOT LOADOUT TELEMETRY CALCULATOR</span>
+                <p style="font-size:12.5px; margin:2px 0 0;">Test weapon stacking, gold cost, and raw TTK against v0.1 hull HP pools.</p>
+              </div>
+              <div class="hull-switch" id="hullSwitch">
+                <button class="hull-btn active" data-hull="sloop">Zephyr Sloop (900 HP)</button>
+                <button class="hull-btn" data-hull="brig">Ironclad Brig (1,450 HP)</button>
+              </div>
+            </div>
+
+            <div class="slot-grid">
+              <div class="slot-field">
+                <label for="slot1">Weapon Slot 1</label>
+                <select id="slot1" class="slot-select">
+                  <option value="empty">Empty (0g)</option>
+                  <option value="cannon" selected>Cannon (250g)</option>
+                  <option value="mortar">Mortar (450g)</option>
+                  <option value="harpoon">Frost Harpoon (350g)</option>
+                  <option value="coil">Lightning Coil (550g)</option>
+                </select>
+              </div>
+              <div class="slot-field">
+                <label for="slot2">Weapon Slot 2</label>
+                <select id="slot2" class="slot-select">
+                  <option value="empty">Empty (0g)</option>
+                  <option value="cannon">Cannon (250g)</option>
+                  <option value="mortar" selected>Mortar (450g)</option>
+                  <option value="harpoon">Frost Harpoon (350g)</option>
+                  <option value="coil">Lightning Coil (550g)</option>
+                </select>
+              </div>
+              <div class="slot-field">
+                <label for="slot3">Weapon Slot 3</label>
+                <select id="slot3" class="slot-select">
+                  <option value="empty">Empty (0g)</option>
+                  <option value="cannon">Cannon (250g)</option>
+                  <option value="mortar">Mortar (450g)</option>
+                  <option value="harpoon" selected>Frost Harpoon (350g)</option>
+                  <option value="coil">Lightning Coil (550g)</option>
+                </select>
+              </div>
+              <div class="slot-field">
+                <label for="slot4">Weapon Slot 4</label>
+                <select id="slot4" class="slot-select">
+                  <option value="empty">Empty (0g)</option>
+                  <option value="cannon">Cannon (250g)</option>
+                  <option value="mortar">Mortar (450g)</option>
+                  <option value="harpoon">Frost Harpoon (350g)</option>
+                  <option value="coil" selected>Lightning Coil (550g)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="metric-box">
+                <div class="metric-label">Total Cost</div>
+                <div class="metric-val" id="mCost">1,600 g</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">75% Refund</div>
+                <div class="metric-val green" id="mRefund">1,200 g</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">1-Target DPS</div>
+                <div class="metric-val blue" id="mDps1">185.8</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">2-Target / AoE</div>
+                <div class="metric-val blue" id="mDps2">257.8</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Max Range</div>
+                <div class="metric-val" id="mRange">38 m</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">TTK (Sloop / Brig)</div>
+                <div class="metric-val red" id="mTtk">4.8s / 7.8s</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h3>Gold Economy &amp; Death Rules</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Rule</th>
+                      <th>v0.1 Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><strong>Starting Gold</strong></td><td class="num">300 g</td></tr>
+                    <tr><td><strong>Passive Trickle</strong></td><td class="num">3 g/s</td></tr>
+                    <tr><td><strong>Creep Proximity Credit</strong></td><td class="num">25 g (within 25 m) + 25% (+6 g) last-hit</td></tr>
+                    <tr><td><strong>Hero Kill / Assist Bounty</strong></td><td class="num">150 g killer / 75 g (50%) shared assist</td></tr>
+                    <tr><td><strong>Death Penalty</strong></td><td class="num">Lose 15% unspent gold (cap 100 g); keep weapons</td></tr>
+                    <tr><td><strong>Respawn Timer</strong></td><td class="num">8 s → 18 s linear match-time scaling</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div>
+              <h3>NPCs, Structures &amp; Bot Behavior</h3>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Entity</th>
+                      <th>Stats &amp; Behavior</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Lane Creeps</strong></td>
+                      <td>Wave of 3 gunboats every <span class="mono">25 s</span>/lane (<span class="mono">220 HP</span>, <span class="mono">7.5 m/s</span>, light auto-cannon). Sail waypoints → <strong>stop while fighting</strong> → pursue up to <span class="mono">12 m</span> leash → resume lane.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Defense Tower</strong></td>
+                      <td>1 per lane. <span class="mono">1,800 HP</span>, <span class="mono">24 m</span> range, <span class="mono">95 dmg</span> @ <span class="mono">0.85 /s</span>.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Stronghold</strong></td>
+                      <td><span class="mono">3,500 HP</span>, <span class="mono">20 m</span> self-defense cannon (<span class="mono">80 dmg</span> @ <span class="mono">0.7 /s</span>). Win trigger.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Hero Bots (M4)</strong></td>
+                      <td>FSM: <span class="mono">Laning</span> → <span class="mono">Skirmish</span> → <span class="mono">Retreat &lt;30% HP</span> → <span class="mono">Harbor Shop preset</span>.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 6: SOFTWARE ARCHITECTURE & 2D->3D DECOUPLING
+             ================================================================= -->
+        <section id="sec-arch">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 06</span>
+              <h2>Software Architecture &amp; 2D→3D Decoupling</h2>
+            </div>
+          </div>
+
+          <p>
+            Built in <strong>Godot 4.x (Compatibility Renderer)</strong> using strictly typed GDScript. All gameplay simulation lives inside <span class="inline-code">res://sim/</span> as pure <span class="inline-code">RefCounted</span> classes with <strong>zero</strong> <span class="inline-code">Node2D</span>, <span class="inline-code">Node3D</span>, or <span class="inline-code">PhysicsServer2D</span> imports. The view layer strictly interpolates snapshots, enabling a future <span class="inline-code">(x, y) → (x, 0, z)</span> 3D transition with zero simulation rewrites.
+          </p>
+
+          <!-- INLINE SVG DIAGRAM #2: ARCHITECTURE & DECOUPLING BLUEPRINT -->
+          <div class="diagram-box">
+            <div class="diagram-header">
+              <span class="diagram-title">DIAGRAM 02 // HARD sim/ VS. view/ BOUNDARY &amp; 2D→3D SWAP ARCHITECTURE</span>
+            </div>
+
+            <svg class="svg-responsive" viewBox="0 0 1040 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Software Architecture Diagram showing Input, Pure GDScript Simulation Layer, ENet and VisibilityFilter Seam, and Swappable 2D and 3D View Layers">
+              <defs>
+                <marker id="arch-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#58A6FF" />
+                </marker>
+                <marker id="arch-arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#6E7681" />
+                </marker>
+              </defs>
+
+              <rect x="0" y="0" width="1040" height="410" rx="8" fill="#0D1117" />
+
+              <!-- TIER 1: INPUT CAPTURE -->
+              <rect x="18" y="20" width="190" height="370" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.5" />
+              <text x="32" y="44" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#79C0FF">1. INPUT CAPTURE</text>
+              <rect x="32" y="64" width="162" height="58" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="44" y="88" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#E6EDF3">GamepadInput</text>
+              <text x="44" y="106" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Xbox LS/RS/RT/LT</text>
+
+              <rect x="32" y="136" width="162" height="58" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="44" y="160" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#E6EDF3">KbmDevInput</text>
+              <text x="44" y="178" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">WASD + Mouse Debug</text>
+
+              <rect x="32" y="240" width="162" height="66" rx="6" fill="rgba(31,111,235,0.14)" stroke="#1F6FEB" />
+              <text x="44" y="264" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#79C0FF">PlayerCommand</text>
+              <text x="44" y="282" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9D1D9">steer_vec, aim_vec,</text>
+              <text x="44" y="295" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#C9D1D9">ability_flags, seq</text>
+
+              <!-- TIER 2: AUTHORITATIVE SIM LAYER -->
+              <rect x="236" y="20" width="318" height="370" rx="8" fill="#161B22" stroke="#238636" stroke-width="1.8" />
+              <text x="252" y="44" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#56D364">2. AUTHORITATIVE sim/ (30 Hz)</text>
+              <text x="252" y="60" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">RefCounted · Zero Node2D / PhysicsServer2D</text>
+
+              <rect x="252" y="76" width="138" height="52" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="262" y="98" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">SimWorld</text>
+              <text x="262" y="114" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">Fixed dt=0.0333s</text>
+
+              <rect x="400" y="76" width="138" height="52" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="410" y="98" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">SpatialGrid2D</text>
+              <text x="410" y="114" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">Circle / Capsule</text>
+
+              <rect x="252" y="140" width="286" height="104" rx="6" fill="#0F1117" stroke="#238636" stroke-width="1.2" />
+              <text x="264" y="160" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#56D364">PropulsionModel (Interface)</text>
+              <rect x="264" y="170" width="262" height="28" rx="4" fill="rgba(35,134,54,0.18)" stroke="#238636" />
+              <text x="274" y="188" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#E6EDF3">v0.1: DirectionalInertiaPropulsion</text>
+              <rect x="264" y="206" width="126" height="28" rx="4" fill="none" stroke="#6E7681" stroke-dasharray="4 3" />
+              <text x="272" y="224" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">v0.2: WindSail</text>
+              <rect x="400" y="206" width="126" height="28" rx="4" fill="none" stroke="#6E7681" stroke-dasharray="4 3" />
+              <text x="408" y="224" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">v0.2: DualOar</text>
+
+              <rect x="252" y="256" width="138" height="54" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="262" y="278" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">AutoFireSystem</text>
+              <text x="262" y="294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">360° Leading / Chain</text>
+
+              <rect x="400" y="256" width="138" height="54" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="410" y="278" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">CreepAI &amp; Ledger</text>
+              <text x="410" y="294" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">Leash / Gold / Shop</text>
+
+              <rect x="252" y="322" width="286" height="52" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="264" y="344" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">WorldState (Immutable Snapshot DTO)</text>
+              <text x="264" y="360" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">Transforms, Velocities, HP, Cooldowns, Gold</text>
+
+              <!-- TIER 3: NETWORK & VISION SEAM -->
+              <rect x="582" y="20" width="206" height="370" rx="8" fill="#161B22" stroke="#1F6FEB" stroke-width="1.5" />
+              <text x="596" y="44" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#79C0FF">3. NET &amp; VISION SEAM</text>
+              <text x="596" y="60" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">ENetMultiplayerPeer</text>
+
+              <rect x="596" y="82" width="178" height="90" rx="6" fill="rgba(31,111,235,0.14)" stroke="#1F6FEB" />
+              <text x="606" y="104" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#79C0FF">VisibilityFilter</text>
+              <text x="606" y="122" font-family="JetBrains Mono, monospace" font-size="9" fill="#E6EDF3">v0.1: Pass-Through</text>
+              <text x="606" y="138" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">v0.2: Per-Team Sight</text>
+              <text x="606" y="152" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">+ Island LOS Occlusion</text>
+
+              <rect x="596" y="192" width="178" height="72" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="606" y="214" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">20 Hz Snapshots</text>
+              <text x="606" y="232" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">Unreliable Ordered</text>
+              <text x="606" y="246" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">~100 ms Interp Buffer</text>
+
+              <rect x="596" y="280" width="178" height="76" rx="6" fill="#0F1117" stroke="#262C36" />
+              <text x="606" y="302" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700" fill="#E6EDF3">Reliable Events</text>
+              <text x="606" y="320" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">ProjectileSpawnEvent</text>
+              <text x="606" y="336" font-family="JetBrains Mono, monospace" font-size="9" fill="#8B949E">CombatDamageEvent</text>
+
+              <!-- TIER 4: SWAPPABLE VIEW LAYER -->
+              <rect x="816" y="20" width="206" height="370" rx="8" fill="#161B22" stroke="#30363D" stroke-width="1.5" />
+              <text x="830" y="44" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#E6EDF3">4. SWAPPABLE view/</text>
+              <text x="830" y="60" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Pure Snapshot Renderer</text>
+
+              <rect x="830" y="82" width="178" height="132" rx="6" fill="rgba(35,134,54,0.14)" stroke="#238636" stroke-width="1.5" />
+              <text x="842" y="106" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#56D364">view_2d/ (ACTIVE)</text>
+              <text x="842" y="126" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#E6EDF3">Node2D Top-Down 90°</text>
+              <text x="842" y="144" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Map: (x, y) → (x, y)</text>
+              <text x="842" y="162" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Sprites, Wakes, VFX,</text>
+              <text x="842" y="178" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Parchment HUD / Shop</text>
+
+              <rect x="830" y="238" width="178" height="128" rx="6" fill="#0F1117" stroke="#6E7681" stroke-width="1.5" stroke-dasharray="6 4" />
+              <text x="842" y="262" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#8B949E">view_3d/ (FUTURE)</text>
+              <text x="842" y="282" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Node3D Angled Cam</text>
+              <text x="842" y="300" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#8B949E">Map: (x, y) → (x, 0, z)</text>
+              <text x="842" y="318" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#6E7681">Zero changes required</text>
+              <text x="842" y="334" font-family="JetBrains Mono, monospace" font-size="9.5" fill="#6E7681">in sim/ or net/</text>
+
+              <!-- CONNECTING ARROWS -->
+              <line x1="208" y1="272" x2="234" y2="272" stroke="#58A6FF" stroke-width="2" marker-end="url(#arch-arrow)" />
+              <line x1="554" y1="128" x2="580" y2="128" stroke="#58A6FF" stroke-width="2" marker-end="url(#arch-arrow)" />
+              <line x1="788" y1="148" x2="814" y2="148" stroke="#58A6FF" stroke-width="2" marker-end="url(#arch-arrow)" />
+              <line x1="788" y1="302" x2="814" y2="302" stroke="#6E7681" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arch-arrow-muted)" />
+            </svg>
+          </div>
+
+          <h3>Godot Project Directory Structure (<span class="mono">res://</span>)</h3>
+          <pre class="code-block">res://
+├── sim/                        <span class="tok-cmt"># PURE GDSCRIPT (RefCounted only; ZERO Node2D/Node3D/PhysicsServer2D)</span>
+│   ├── sim_world.gd            <span class="tok-cmt"># 30 Hz deterministic fixed-step loop &amp; entity registries</span>
+│   ├── spatial_grid_2d.gd      <span class="tok-cmt"># Broadphase spatial hash + circle/capsule collision math</span>
+│   ├── propulsion/
+│   │   ├── propulsion_model.gd <span class="tok-cmt"># Abstract interface for ship locomotion</span>
+│   │   └── directional_inertia_propulsion.gd  <span class="tok-cmt"># v0.1 gamepad inertia + drift</span>
+│   ├── combat/
+│   │   ├── auto_fire_system.gd <span class="tok-cmt"># 360° targeting (Ships &gt; Structures) &amp; target-leading</span>
+│   │   └── ability_system.gd   <span class="tok-cmt"># Gale Surge, Tidal Anchor, Harbor Recall</span>
+│   ├── ai/
+│   │   ├── creep_ai.gd         <span class="tok-cmt"># Waypoints, stop-to-fight, 12 m leash</span>
+│   │   └── hero_bot_ai.gd      <span class="tok-cmt"># Milestone 4 slot-filling FSM</span>
+│   └── economy/
+│       └── economy_ledger.gd   <span class="tok-cmt"># Gold trickle, 25 m proximity credit, 75% sell-back</span>
+├── net/                        <span class="tok-cmt"># ENetMultiplayerPeer &amp; Vision Seam</span>
+│   ├── net_session.gd          <span class="tok-cmt"># Host / Join IP lobby &amp; RPC dispatch</span>
+│   ├── snapshot_codec.gd       <span class="tok-cmt"># 20 Hz unreliable state serialization</span>
+│   └── visibility_filter.gd    <span class="tok-cmt"># Per-team snapshot filter (pass-through v0.1 → LOS v0.2)</span>
+├── view_2d/                    <span class="tok-cmt"># SWAPPABLE 2D RENDERER (Interpolates snapshots only)</span>
+│   ├── arena_view_2d.tscn      <span class="tok-cmt"># Sunlit sea, islands, damped follow camera</span>
+│   ├── ship_view_2d.gd         <span class="tok-cmt"># Hull sprite, wake particles, 360° range rings</span>
+│   └── ui/                     <span class="tok-cmt"># Tactile Parchment &amp; Carved Wood HUD + Harbor Shop</span>
+└── data/                       <span class="tok-cmt"># Typed Resource definitions (hulls.tres, weapons.tres)</span></pre>
+
+          <div class="grid-2">
+            <div>
+              <h3>Typed GDScript: <span class="mono">PropulsionModel</span></h3>
+              <pre class="code-block"><span class="tok-kw">class_name</span> <span class="tok-type">PropulsionModel</span>
+<span class="tok-kw">extends</span> <span class="tok-type">RefCounted</span>
+
+<span class="tok-cmt">## Advances ship position, heading, and velocity by dt.</span>
+<span class="tok-cmt">## Implemented in v0.1 by DirectionalInertiaPropulsion.</span>
+<span class="tok-cmt">## Post-v0.1: WindSailPropulsion, DualOarPropulsion.</span>
+<span class="tok-kw">func</span> <span class="tok-fn">step</span>(
+    ship: <span class="tok-type">ShipState</span>,
+    cmd: <span class="tok-type">PlayerCommand</span>,
+    dt: <span class="tok-type">float</span>
+) -&gt; <span class="tok-type">void</span>:
+    <span class="tok-fn">push_error</span>(<span class="tok-str">"PropulsionModel.step() must be overridden"</span>)</pre>
+            </div>
+
+            <div>
+              <h3>Typed GDScript: <span class="mono">VisibilityFilter</span></h3>
+              <pre class="code-block"><span class="tok-kw">class_name</span> <span class="tok-type">VisibilityFilter</span>
+<span class="tok-kw">extends</span> <span class="tok-type">RefCounted</span>
+
+<span class="tok-cmt">## Filters authoritative WorldState per team before ENet send.</span>
+<span class="tok-cmt">## v0.1: Pass-through (all entities visible).</span>
+<span class="tok-cmt">## v0.2: Sight radius + island LOS raycast (anti-maphack).</span>
+<span class="tok-kw">func</span> <span class="tok-fn">filter_snapshot</span>(
+    world: <span class="tok-type">WorldState</span>,
+    team_id: <span class="tok-type">int</span>
+) -&gt; <span class="tok-type">TeamSnapshot</span>:
+    <span class="tok-kw">return</span> <span class="tok-type">TeamSnapshot</span>.<span class="tok-fn">from_full_world</span>(world, team_id)</pre>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 7: MULTIPLAYER NETCODE & SYNC CONTRACT
+             ================================================================= -->
+        <section id="sec-netcode">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 07</span>
+              <h2>Multiplayer Netcode &amp; Sync Contract</h2>
+            </div>
+          </div>
+
+          <p>
+            v0.1 uses <strong>host-authoritative P2P</strong> via Godot's built-in <span class="inline-code">ENetMultiplayerPeer</span> with a minimal <strong>Host / Join IP</strong> lobby (supporting LAN, port-forwarding, or zero-config mesh VPNs like Tailscale/ZeroTier for day-1 online playtests). The host runs the authoritative simulation at <strong>30 Hz</strong> (<span class="inline-code">dt = 0.0333 s</span>) and broadcasts <strong>20 Hz</strong> unreliable state snapshots; clients interpolate visuals with a <strong>~100 ms</strong> buffer. Projectiles are spawned via reliable events and simulated visually on clients while the host remains 100% authoritative on hits and damage.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Packet / Event</th>
+                  <th>Ch</th>
+                  <th>Reliability</th>
+                  <th>Frequency</th>
+                  <th>Payload Fields</th>
+                  <th>Est. Size</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="code">ClientInputPacket</td>
+                  <td class="num">0</td>
+                  <td>Unreliable</td>
+                  <td class="num">30 Hz (C→H)</td>
+                  <td><span class="mono">tick_seq, steer_x/y (int8), aim_x/y (int8), ability_mask</span></td>
+                  <td class="num">~14 B</td>
+                </tr>
+                <tr>
+                  <td class="code">WorldSnapshotPacket</td>
+                  <td class="num">1</td>
+                  <td>Unreliable Ordered</td>
+                  <td class="num">20 Hz (H→C)</td>
+                  <td><span class="mono">server_tick, filtered_ships[], creeps[], structures[]</span> (via <span class="mono">VisibilityFilter</span>)</td>
+                  <td class="num">~320–580 B</td>
+                </tr>
+                <tr>
+                  <td class="code">ProjectileSpawnEvent</td>
+                  <td class="num">2</td>
+                  <td>Reliable</td>
+                  <td class="num">On Fire (H→C)</td>
+                  <td><span class="mono">proj_id, weapon_id, origin_xy, vel_or_target_xy, flight_t</span></td>
+                  <td class="num">~24 B</td>
+                </tr>
+                <tr>
+                  <td class="code">CombatDamageEvent</td>
+                  <td class="num">2</td>
+                  <td>Reliable</td>
+                  <td class="num">On Hit (H→C)</td>
+                  <td><span class="mono">target_id, source_id, dmg_hp, status_flags, kill_bounty</span></td>
+                  <td class="num">~20 B</td>
+                </tr>
+                <tr>
+                  <td class="code">ShopActionRequest</td>
+                  <td class="num">3</td>
+                  <td>Reliable</td>
+                  <td class="num">On Action (C→H)</td>
+                  <td><span class="mono">action_type (BUY/SELL/SWAP_HULL), slot_idx, item_id</span></td>
+                  <td class="num">~8 B</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             SECTION 8: 4-MILESTONE VERTICAL SLICE ROADMAP & BACKLOG
+             ================================================================= -->
+        <section id="sec-roadmap">
+          <div class="section-header">
+            <div class="section-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </div>
+            <div>
+              <span class="section-num">Section 08</span>
+              <h2>4-Milestone Vertical Slice Roadmap &amp; Backlog</h2>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="milestone-card">
+              <div class="milestone-head">
+                <h3 style="margin:0;">M1 — Offline Ship Sandbox</h3>
+                <span class="pill pill-blue">FOUNDATION</span>
+              </div>
+              <ul class="checklist">
+                <li><span class="check-box"></span><span>Scaffold <span class="inline-code">sim/</span> vs. <span class="inline-code">view_2d/</span> with zero engine-node imports in simulation.</span></li>
+                <li><span class="check-box"></span><span>Implement <span class="inline-code">DirectionalInertiaPropulsion</span> for Zephyr Sloop &amp; Ironclad Brig.</span></li>
+                <li><span class="check-box"></span><span>Smooth tangent-sliding island collisions &amp; soft ship-to-ship separation.</span></li>
+                <li><span class="check-box"></span><span>Xbox gamepad primary input + KBM dev fallback + damped follow camera.</span></li>
+              </ul>
+            </div>
+
+            <div class="milestone-card">
+              <div class="milestone-head">
+                <h3 style="margin:0;">M2 — Combat, Shop &amp; Lane Creeps</h3>
+                <span class="pill pill-red">CORE LOOP</span>
+              </div>
+              <ul class="checklist">
+                <li><span class="check-box"></span><span>4 stackable 360° auto-fire weapons (Cannon, Mortar, Frost Harpoon, Lightning Coil).</span></li>
+                <li><span class="check-box"></span><span>Active abilities: Gale Surge, Tidal Anchor, Harbor Recall + v0.1 passives.</span></li>
+                <li><span class="check-box"></span><span>Tactile Parchment HUD &amp; non-pausing Harbor Shop (75% sell-back, free hull swap).</span></li>
+                <li><span class="check-box"></span><span>Gold economy, death penalty, Towers, Stronghold, and stop-to-fight/12 m leash creeps.</span></li>
+              </ul>
+            </div>
+
+            <div class="milestone-card">
+              <div class="milestone-head">
+                <h3 style="margin:0;">M3 — Online ENet Multiplayer</h3>
+                <span class="pill pill-green">NETWORKING</span>
+              </div>
+              <ul class="checklist">
+                <li><span class="check-box"></span><span>Host / Join IP lobby over <span class="inline-code">ENetMultiplayerPeer</span> (LAN &amp; mesh VPN tested).</span></li>
+                <li><span class="check-box"></span><span>30 Hz host sim, 20 Hz unreliable snapshots, ~100 ms client interpolation.</span></li>
+                <li><span class="check-box"></span><span>Reliable event-driven projectile spawns with host-authoritative hit resolution.</span></li>
+                <li><span class="check-box"></span><span>Wire pass-through <span class="inline-code">VisibilityFilter</span> into host snapshot serializer.</span></li>
+              </ul>
+            </div>
+
+            <div class="milestone-card">
+              <div class="milestone-head">
+                <h3 style="margin:0;">M4 — Hero Bots</h3>
+                <span class="pill">AI FILL</span>
+              </div>
+              <ul class="checklist">
+                <li><span class="check-box"></span><span>Slot-filling FSM hero bots for solo or partial-party 2v2 / 3v3 matches.</span></li>
+                <li><span class="check-box"></span><span>States: Laning, Skirmish, Retreat below 30% HP, Harbor Recall &amp; preset weapon buys.</span></li>
+                <li><span class="check-box"></span><span>Full 10–15 minute end-to-end match completion validation with mixed human/bot teams.</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <h3>Post-v0.1 Backlog &amp; Sub-Grilling Roadmap</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Target</th>
+                  <th>Feature / Sub-Grilling Track</th>
+                  <th>Architectural Seam / Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">v0.2</td>
+                  <td><strong>Fog of War &amp; Island LOS</strong></td>
+                  <td>Swap pass-through <span class="inline-code">VisibilityFilter</span> to per-team sight radius + island raycast occlusion so hidden ships never cross ENet.</td>
+                </tr>
+                <tr>
+                  <td class="num">v0.2+</td>
+                  <td><strong>Ship-Specific Propulsion Models</strong></td>
+                  <td>Implement <span class="inline-code">WindSailPropulsion</span> (tacking/wind vectors) and <span class="inline-code">DualOarPropulsion</span> (port/starboard oar triggers) behind <span class="inline-code">PropulsionModel</span>.</td>
+                </tr>
+                <tr>
+                  <td class="num">v0.2+</td>
+                  <td><strong>Passive Redesign &amp; Balance Math</strong></td>
+                  <td>Replace v0.1 placeholder passives with signature nautical-fantasy mechanics; tune 4x stacking curves and tower pacing.</td>
+                </tr>
+                <tr>
+                  <td class="num">v0.3+</td>
+                  <td><strong>Ship Ramming &amp; Vertical Hull Tiers</strong></td>
+                  <td>Introduce mass × relative-velocity ramming damage and gold-purchased hull upgrades.</td>
+                </tr>
+                <tr>
+                  <td class="num">v0.4+</td>
+                  <td><strong>2D→3D View Swap &amp; Relay Networking</strong></td>
+                  <td>Build <span class="inline-code">view_3d/</span> (<span class="inline-code">(x, y) → (x, 0, z)</span>) with zero <span class="inline-code">sim/</span> rewrites; add NAT punchthrough / Steamworks relay.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. MOBILE SIDEBAR DRAWER & PRINT BUTTON
+      // =====================================================================
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const menuToggle = document.getElementById('menuToggle');
+      const printBtn = document.getElementById('printBtn');
+
+      function closeSidebar() {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      }
+
+      menuToggle.addEventListener('click', function () {
+        sidebar.classList.toggle('open');
+        backdrop.classList.toggle('open');
+      });
+
+      backdrop.addEventListener('click', closeSidebar);
+      document.querySelectorAll('.nav-link').forEach(function (link) {
+        link.addEventListener('click', closeSidebar);
+      });
+
+      printBtn.addEventListener('click', function () {
+        window.print();
+      });
+
+      // =====================================================================
+      // 2. ACTIVE SECTION SCROLL-SPY
+      // =====================================================================
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('.nav-link');
+
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            const id = entry.target.getAttribute('id');
+            navLinks.forEach(function (link) {
+              link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+            });
+          }
+        });
+      }, { rootMargin: '-20% 0px -65% 0px' });
+
+      sections.forEach(function (sec) { observer.observe(sec); });
+
+      // =====================================================================
+      // 3. CLICKABLE HEX SWATCHES (CLIPBOARD COPY VIA execCommand)
+      // =====================================================================
+      const toast = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toast.classList.remove('show');
+        }, 1800);
+      }
+
+      document.querySelectorAll('.swatch-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const hex = btn.getAttribute('data-hex');
+          const ta = document.createElement('textarea');
+          ta.value = hex;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Copied ' + hex);
+          } catch (e) {
+            showToast('Color: ' + hex);
+          }
+          document.body.removeChild(ta);
+        });
+      });
+
+      // =====================================================================
+      // 4. INTERACTIVE SVG MAP OVERLAY TOGGLES (DIAGRAM 01)
+      // =====================================================================
+      document.querySelectorAll('.toggle-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const layerId = btn.getAttribute('data-layer');
+          const layer = document.getElementById(layerId);
+          if (!layer) return;
+          const isActive = btn.classList.toggle('active');
+          layer.style.display = isActive ? '' : 'none';
+        });
+      });
+
+      // =====================================================================
+      // 5. INTERACTIVE 4-SLOT LOADOUT TELEMETRY CALCULATOR
+      // =====================================================================
+      const WEAPONS = {
+        empty:   { cost: 0,   dps1: 0,     dps2: 0,     range: 0 },
+        cannon:  { cost: 250, dps1: 55.0,  dps2: 55.0,  range: 22 },
+        mortar:  { cost: 450, dps1: 47.25, dps2: 94.5,  range: 38 },
+        harpoon: { cost: 350, dps1: 42.25, dps2: 42.25, range: 26 },
+        coil:    { cost: 550, dps1: 41.25, dps2: 66.0,  range: 20 }
+      };
+
+      const slotEls = [
+        document.getElementById('slot1'),
+        document.getElementById('slot2'),
+        document.getElementById('slot3'),
+        document.getElementById('slot4')
+      ];
+
+      const mCost = document.getElementById('mCost');
+      const mRefund = document.getElementById('mRefund');
+      const mDps1 = document.getElementById('mDps1');
+      const mDps2 = document.getElementById('mDps2');
+      const mRange = document.getElementById('mRange');
+      const mTtk = document.getElementById('mTtk');
+
+      function updateTelemetry() {
+        let cost = 0;
+        let dps1 = 0;
+        let dps2 = 0;
+        let maxRange = 0;
+
+        slotEls.forEach(function (sel) {
+          const w = WEAPONS[sel.value] || WEAPONS.empty;
+          cost += w.cost;
+          dps1 += w.dps1;
+          dps2 += w.dps2;
+          if (w.range > maxRange) maxRange = w.range;
+        });
+
+        const refund = Math.round(cost * 0.75);
+        mCost.textContent = cost.toLocaleString() + ' g';
+        mRefund.textContent = refund.toLocaleString() + ' g';
+        mDps1.textContent = dps1.toFixed(1);
+        mDps2.textContent = dps2.toFixed(1);
+        mRange.textContent = maxRange > 0 ? maxRange + ' m' : '—';
+
+        if (dps1 > 0) {
+          const ttkSloop = (900 / dps1).toFixed(1) + 's';
+          const ttkBrig = (1450 / dps1).toFixed(1) + 's';
+          mTtk.textContent = ttkSloop + ' / ' + ttkBrig;
+        } else {
+          mTtk.textContent = '∞';
+        }
+      }
+
+      slotEls.forEach(function (sel) {
+        sel.addEventListener('change', updateTelemetry);
+      });
+
+      document.querySelectorAll('#hullSwitch .hull-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('#hullSwitch .hull-btn').forEach(function (b) {
+            b.classList.remove('active');
+          });
+          btn.classList.add('active');
+        });
+      });
+
+      updateTelemetry();
+    })();
+  </script>
+</body>
+</html>

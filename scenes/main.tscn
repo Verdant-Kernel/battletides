@@ -1,0 +1,13 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/game_controller.gd" id="1_ctrl"]
+[ext_resource type="PackedScene" path="res://scenes/arena_view_2d.tscn" id="2_arena"]
+[ext_resource type="Script" path="res://input/local_input_collector.gd" id="3_input"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_ctrl")
+
+[node name="ArenaView2D" parent="." instance=ExtResource("2_arena")]
+
+[node name="LocalInputCollector" type="Node" parent="."]
+script = ExtResource("3_input")

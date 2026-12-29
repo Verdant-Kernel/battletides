@@ -1,0 +1,43 @@
+# Godot 4+ caches and build templates
+.godot/
+/android/
+
+# Godot exports, generated files, and builds
+export.cfg
+export_credentials.cfg
+*.translation
+builds/
+*.exe
+*.pck
+*.dmg
+*.apk
+*.aab
+
+# Mono / C# artifacts
+.mono/
+data_*/
+mono_crash.*.json
+
+# Plugin updater cache
+addons/.godot_ai_update/
+
+# Local video recordings and captures
+clips/
+*.avi
+*.ogv
+*.mp4
+*.mkv
+*.mov
+
+# OS, editor, and temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+*.bak
+*.tmp
+*.log
+.vscode/
+.idea/
